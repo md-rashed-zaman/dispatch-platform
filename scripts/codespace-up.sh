@@ -27,7 +27,9 @@ kc update "clients/$client" -r dispatch \
 
 say "Web app"
 if ! up http://localhost:5173; then
-  (cd web && VITE_KEYCLOAK_ISSUER="$PUBLIC/realms/dispatch" nohup npm run dev -- --host 0.0.0.0 > "$LOGS/web.log" 2>&1 &)
+  # setsid and no stdin: otherwise Vite exits when the codespace's start step ends (the API survived; Vite didn't).
+  (cd web && VITE_KEYCLOAK_ISSUER="$PUBLIC/realms/dispatch" setsid nohup npm run dev -- --host 0.0.0.0 \
+    < /dev/null > "$LOGS/web.log" 2>&1 &)
 fi
 
 say "API"
@@ -39,7 +41,7 @@ if ! up http://localhost:8080/livez; then
     KEYCLOAK_JWKS_URI=http://localhost:8180/realms/dispatch/protocol/openid-connect/certs \
     S3_PUBLIC_ENDPOINT="$PUBLIC" WEB_BASE_URL="$PUBLIC" PAYMENTS_REQUIRED=true \
     PAYMENTS_CALLBACK_BASE_URL="$PUBLIC" SSLCOMMERZ_BASE_URL="$PUBLIC/fake-sslcommerz" \
-    nohup java -jar app/target/dispatch-0.0.1-SNAPSHOT.jar > "$LOGS/app.log" 2>&1 &
+    setsid nohup java -jar app/target/dispatch-0.0.1-SNAPSHOT.jar < /dev/null > "$LOGS/app.log" 2>&1 &
 fi
 for _ in $(seq 120); do up http://localhost:8080/readyz && break; sleep 2; done
 up http://localhost:8080/readyz || { echo "The API didn't start: see $LOGS/app.log"; exit 1; }
