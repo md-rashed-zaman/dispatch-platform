@@ -29,10 +29,10 @@ say "Web app"
 if ! up http://localhost:5173; then
   (cd web && VITE_KEYCLOAK_ISSUER="$PUBLIC/realms/dispatch" nohup npm run dev -- --host 0.0.0.0 > "$LOGS/web.log" 2>&1 &)
 fi
-# Public, so Keycloak's redirects and interviewers' browsers reach it without a GitHub login. The app's own calls
+# Public, so shared links work without a GitHub login. It must be: the app's own calls
 # to the stand-in payment provider go through it too, as calls to the real SSLCommerz would.
 gh codespace ports visibility 5173:public -c "$CODESPACE_NAME" > /dev/null 2>&1 \
-  || echo "Could not make port 5173 public: in the Ports tab, right-click 5173, Port Visibility, Public."
+  || echo "Could not make port 5173 public (payments and shared links need it): in the Ports tab, right-click 5173, Port Visibility, Public."
 
 say "API"
 if ! up http://localhost:8080/livez; then
@@ -50,7 +50,7 @@ up http://localhost:8080/readyz || { echo "The API didn't start: see $LOGS/app.l
 
 if [[ $("${COMPOSE[@]}" exec -T postgres psql -U dispatch -d dispatch -tAc 'select count(*) from company') == 0 ]]; then
   say "Sample data"
-  "${COMPOSE[@]}" exec -T postgres psql -q -U dispatch -d dispatch -v ON_ERROR_STOP=1 < infra/seed/dev-seed.sql > /dev/null
+  "${COMPOSE[@]}" exec -T -e PGOPTIONS="-c client_min_messages=warning" postgres psql -q -U dispatch -d dispatch -v ON_ERROR_STOP=1 < infra/seed/dev-seed.sql > /dev/null
 fi
 
 say "Ready: $PUBLIC (sign in as dispatcher.meghna / password)"
