@@ -20,7 +20,7 @@ Optional: add a `GEMINI_API_KEY` [Codespaces secret](https://github.com/settings
 | 3000 | Grafana | private (your GitHub login) |
 | 8025 | Mailpit, every email the app sends | private |
 
-Port 5173 must be public: Keycloak redirects, shared links and the app's calls to the stand-in payment provider all use the public address. `scripts/codespace-up.sh` makes it public; if it can't, it says so. Then, in the **Ports** tab, right-click 5173 → **Port Visibility** → **Public**, or from your own computer:
+**After each start, make port 5173 public.** GitHub sets it back to private on every start, and the codespace's own token isn't allowed to change it. Private works for you alone (GitHub checks your login), but shared links need public, and so do payments: the app reaches the stand-in payment provider at the public address, as it would reach SSLCommerz. In the **Ports** tab, right-click 5173 → **Port Visibility** → **Public**, or from your own computer:
 
 ```bash
 gh codespace ports visibility 5173:public -c <codespace-name>
@@ -32,7 +32,7 @@ gh codespace ports visibility 5173:public -c <codespace-name>
 - `scripts/codespace-up.sh` runs on every start and is safe to run again:
   1. Starts the compose stack, with Keycloak's hostname set to the public address, so tokens name the issuer the browser sees.
   2. Adds the public address to the web client's redirect URIs.
-  3. Starts Vite and makes port 5173 public.
+  3. Starts Vite.
   4. Starts the app with the public issuer (`KEYCLOAK_ISSUER_URI`), Keycloak's keys fetched locally (`KEYCLOAK_JWKS_URI`), and presigned photo URLs on the public address (`S3_PUBLIC_ENDPOINT`).
   5. Seeds an empty database.
 - Logs: `/tmp/dispatch/web.log` and `/tmp/dispatch/app.log`.

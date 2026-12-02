@@ -35,7 +35,7 @@ Splitting the system across free services would mean removing Kafka, Keycloak or
 ## Consequences
 
 - Anyone with a GitHub account can start their own copy from the README button, at no cost to the project. The owner's own codespace serves the shared link while it runs.
-- The demo is not always on: a stopped codespace takes about 3 minutes to start again, and the link changes if the codespace is deleted.
+- The demo is not always on: a stopped codespace takes about 4.5 minutes to start again (measured), and the link changes if the codespace is deleted.
 - The free hours are limited, so the codespace has to be stopped after a demo.
-- Port visibility is set to public by the start script through `gh`; if that fails the port stays private (GitHub sign-in required) and the script says how to change it.
+- GitHub resets port 5173 to private on every start, and the codespace's own token can't change it, so making it public is one manual step per start (the Ports tab, or `gh codespace ports visibility` from the owner's computer). Until then only the owner can open it, and payments fail, since the app reaches the stand-in provider at the public address.
 - No TLS certificates, ingress or secret store to manage here: GitHub terminates HTTPS. Those come back with a real cluster.
