@@ -1,0 +1,33 @@
+// Dispatch in a GitHub Codespace: the whole system (API, web app, Postgres, Kafka, Keycloak, Grafana...) on a
+// 4-core, 16 GB machine, free within GitHub's monthly Codespaces hours. scripts/codespace-up.sh starts it and
+// serves it at one public HTTPS address (port 5173). See docs/codespaces.md.
+{
+  "name": "Dispatch",
+  // The plain base image, not devcontainers/java: that one carries a Yarn apt source with a missing signing key,
+  // which makes the Docker feature's install fail.
+  "image": "mcr.microsoft.com/devcontainers/base:bookworm",
+  "features": {
+    "ghcr.io/devcontainers/features/java:1": { "version": "21", "jdkDistro": "tem" },
+    "ghcr.io/devcontainers/features/node:1": { "version": "24" },
+    "ghcr.io/devcontainers/features/docker-in-docker:2": {},
+    "ghcr.io/devcontainers/features/sshd:1": {} // for `gh codespace ssh`
+  },
+  "hostRequirements": { "cpus": 4, "memory": "16gb" },
+  "secrets": {
+    "GEMINI_API_KEY": {
+      "description": "Optional: turns on the AI features. A free key from Google AI Studio.",
+      "documentationUrl": "https://aistudio.google.com/apikey"
+    }
+  },
+  "forwardPorts": [5173, 3000, 8025],
+  "portsAttributes": {
+    "5173": { "label": "Dispatch", "onAutoForward": "openBrowser" },
+    "3000": { "label": "Grafana", "onAutoForward": "silent" },
+    "8025": { "label": "Mailpit (emails)", "onAutoForward": "silent" }
+  },
+  "otherPortsAttributes": { "onAutoForward": "silent" },
+  // Once, when the codespace is made: images, dependencies and the jar, so each start is quick.
+  "postCreateCommand": "docker compose -f infra/compose/docker-compose.yml build postgres && docker compose -f infra/compose/docker-compose.yml pull --quiet keycloak seaweedfs kafka mailpit redis lgtm && (cd web && npm ci --no-audit --no-fund) && (cd app && ./mvnw -q -DskipTests package)",
+  // Every start, including after the codespace was stopped.
+  "postStartCommand": "scripts/codespace-up.sh"
+}
