@@ -46,7 +46,8 @@ services:
       KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:-admin}
       KC_HTTP_PORT: 8180
       # Pins the token issuer to this URL, whoever calls Keycloak (browser, app, container).
-      KC_HOSTNAME: http://localhost:8180
+      # Codespaces sets it to the public web URL, where Vite passes /realms and /resources through (.devcontainer).
+      KC_HOSTNAME: ${KC_HOSTNAME:-http://localhost:8180}
       KC_HEALTH_ENABLED: "true"
     ports:
       - "8180:8180"

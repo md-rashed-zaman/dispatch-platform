@@ -23,6 +23,7 @@ class BucketCreationTests {
         seaweed.start();
         var storage = new StorageProperties(
                 URI.create("http://" + seaweed.getHost() + ":" + seaweed.getMappedPort(8333)),
+                null,
                 "us-east-1",
                 "race-" + UUID.randomUUID(),
                 "dispatch",

@@ -34,7 +34,7 @@ class StorageConfig {
     @Bean
     S3Presigner s3Presigner(StorageProperties storage) {
         return S3Presigner.builder()
-                .endpointOverride(storage.endpoint())
+                .endpointOverride(storage.publicEndpoint() != null ? storage.publicEndpoint() : storage.endpoint())
                 .region(Region.of(storage.region()))
                 .credentialsProvider(credentials(storage))
                 .serviceConfiguration(PATH_STYLE)
