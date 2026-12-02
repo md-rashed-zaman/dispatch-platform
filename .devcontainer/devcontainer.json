@@ -3,8 +3,11 @@
 // serves it at one public HTTPS address (port 5173). See docs/codespaces.md.
 {
   "name": "Dispatch",
-  "image": "mcr.microsoft.com/devcontainers/java:1-21-bookworm",
+  // The plain base image, not devcontainers/java: that one carries a Yarn apt source with a missing signing key,
+  // which makes the Docker feature's install fail.
+  "image": "mcr.microsoft.com/devcontainers/base:bookworm",
   "features": {
+    "ghcr.io/devcontainers/features/java:1": { "version": "21", "jdkDistro": "tem" },
     "ghcr.io/devcontainers/features/node:1": { "version": "24" },
     "ghcr.io/devcontainers/features/docker-in-docker:2": {}
   },
