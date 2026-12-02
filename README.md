@@ -1,10 +1,12 @@
 # Dispatch
 
+[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/md-rashed-zaman/dispatch-platform?quickstart=1)
+
 A multi-tenant marketplace for on-site technical work. A bank needs a POS terminal fixed at its Gulshan branch; Dispatch finds verified technicians nearby with the right skills, offers them the job, makes sure exactly one gets it when several accept at once, collects photo proof straight into object storage, and lets the bank approve the work. Payment, AI checks of completed work and an ops assistant come in later phases.
 
 Built as a portfolio project to show production backend engineering: correctness under concurrency, tenant isolation, measured performance, and failure handling, each proven by tests and written up.
 
-> **Status:** Phase 1 complete (core marketplace). Phase 2 in progress: events, reliability and observability.
+> **Status:** Phases 1 to 4 built (marketplace, events and reliability, AI, payments). Phase 5 in progress: deployment and operations.
 
 ## What it does today
 
@@ -112,7 +114,7 @@ Stack: Spring Boot 4.1, Spring Modulith 2.1, Hibernate 7, Flyway, PostgreSQL 17 
 - Decisions: [docs/adr](docs/adr) (one per significant choice, with the alternatives)
 - Diagrams: [context map](docs/diagrams/context-map.md), [ERD](docs/diagrams/erd.md), [lifecycle](docs/diagrams/work-order-lifecycle.md), [upload flow](docs/diagrams/attachment-upload.md), [payment flow](docs/diagrams/payment-flow.md)
 - Measurements: [docs/perf](docs/perf), [AI limits and model behaviour](docs/ai-limits.md)
-- Operations: [docs/failure-modes.md](docs/failure-modes.md)
+- Operations: [docs/failure-modes.md](docs/failure-modes.md), [running in Codespaces](docs/codespaces.md)
 - Domain: [event storming](docs/domain/event-storming.md), [glossary](docs/glossary.md)
 
 ## Dispatcher web app
@@ -200,7 +202,9 @@ The same jobs, clean and under attack, with the shipped prompts ([results](evals
 
 ## Getting started
 
-Requirements: Docker, JDK 21+.
+No setup: the button at the top starts the whole system in a GitHub Codespace, free within GitHub's monthly hours ([docs/codespaces.md](docs/codespaces.md)).
+
+On your machine: Docker, JDK 21+.
 
 ```bash
 cp .env.example .env
