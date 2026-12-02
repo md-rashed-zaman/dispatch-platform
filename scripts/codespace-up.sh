@@ -29,10 +29,6 @@ say "Web app"
 if ! up http://localhost:5173; then
   (cd web && VITE_KEYCLOAK_ISSUER="$PUBLIC/realms/dispatch" nohup npm run dev -- --host 0.0.0.0 > "$LOGS/web.log" 2>&1 &)
 fi
-# Public, so shared links work without a GitHub login. It must be: the app's own calls
-# to the stand-in payment provider go through it too, as calls to the real SSLCommerz would.
-gh codespace ports visibility 5173:public -c "$CODESPACE_NAME" > /dev/null 2>&1 \
-  || echo "Could not make port 5173 public (payments and shared links need it): in the Ports tab, right-click 5173, Port Visibility, Public."
 
 say "API"
 if ! up http://localhost:8080/livez; then
@@ -54,3 +50,7 @@ if [[ $("${COMPOSE[@]}" exec -T postgres psql -U dispatch -d dispatch -tAc 'sele
 fi
 
 say "Ready: $PUBLIC (sign in as dispatcher.meghna / password)"
+# The codespace's own token may not change port visibility, and GitHub resets it to private on every start.
+# Public is needed for shared links, and for payments: the app reaches the stand-in provider at the public address.
+echo "Make port 5173 public: Ports tab, right-click 5173, Port Visibility, Public."
+echo "Or from your computer: gh codespace ports visibility 5173:public -c $CODESPACE_NAME"
