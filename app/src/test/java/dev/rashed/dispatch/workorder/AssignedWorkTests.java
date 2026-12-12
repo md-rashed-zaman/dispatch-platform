@@ -1,5 +1,6 @@
 package dev.rashed.dispatch.workorder;
 
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -65,6 +66,33 @@ class AssignedWorkTests {
         call(post("/api/work-orders/{id}/submit", workOrder), TestTechnicians.token(technician))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("SUBMITTED"));
+    }
+
+    @Test
+    void theTechnicianListsAndReadsTheirJobsWithTheChecklist() throws Exception {
+        var token = TestTechnicians.token(technician);
+        call(get("/api/me/jobs"), token)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items.length()").value(1))
+                .andExpect(jsonPath("$.items[0].id").value(workOrder.toString()))
+                .andExpect(jsonPath("$.items[0].status").value("ASSIGNED"))
+                .andExpect(jsonPath("$.next").doesNotExist());
+        call(get("/api/me/jobs/{id}", workOrder), token)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.checklist[0].description").value("Photo of the terminal's error screen"))
+                .andExpect(header().exists(HttpHeaders.ETAG));
+    }
+
+    @Test
+    void anotherTechnicianSeesNoneOfThemAndCompanyStaffUseTheirOwnEndpoints() throws Exception {
+        var someoneElse = TestTechnicians.token(TestTechnicians.verified(jdbc, 23.79, 90.41, "networking"));
+        call(get("/api/me/jobs"), someoneElse)
+                .andExpect(jsonPath("$.items.length()").value(0));
+        call(get("/api/me/jobs/{id}", workOrder), someoneElse).andExpect(status().isNotFound());
+
+        var dispatcher =
+                TestTokens.token(c -> c.claim("roles", List.of("DISPATCHER")).claim("tenant_id", tenant.toString()));
+        call(get("/api/me/jobs"), dispatcher).andExpect(status().isForbidden());
     }
 
     @Test

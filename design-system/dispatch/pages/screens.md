@@ -1,6 +1,6 @@
 # Screens (overrides: none; layout specs)
 
-Three screens for a bank's dispatcher (roles DISPATCHER, CLIENT_ADMIN), and one for the company admin (CLIENT_ADMIN). Technicians use the phone app (not built here).
+Three screens for a bank's dispatcher (roles DISPATCHER, CLIENT_ADMIN), and one for the company admin (CLIENT_ADMIN). Technicians have their own phone-first screens: [technician.md](technician.md).
 
 ## 1. Work orders `/work-orders` (home)
 

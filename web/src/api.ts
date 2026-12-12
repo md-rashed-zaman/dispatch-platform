@@ -155,3 +155,30 @@ type AiUsageCounts = {
   outputTokens: number;
   costUsd: number;
 };
+
+/** `GET /api/me/offers`: a job offered to the signed-in technician (they can accept it until expiresAt). */
+export type Offer = {
+  id: string;
+  status: "OFFERED" | "ACCEPTED" | "DECLINED" | "EXPIRED";
+  expiresAt: string;
+  workOrderId: string;
+  title: string;
+  description: string;
+  siteAddress: string;
+  site: { latitude: number; longitude: number };
+  requiredSkills: string[];
+  timeWindow: TimeWindow;
+  budget: Money;
+};
+
+/** `GET /api/me/jobs`: one of the technician's jobs, with why the company sent it back, if it did. */
+export type Job = WorkOrderSummary & { rejectionReason: string | null };
+
+/** `POST /api/work-orders/{id}/attachments`: send the file with this method, URL and headers, then confirm. */
+export type UploadTicket = {
+  attachmentId: string;
+  method: string;
+  url: string;
+  headers: Record<string, string>;
+  expiresAt: string;
+};
