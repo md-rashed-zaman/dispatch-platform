@@ -62,7 +62,8 @@ One browser holds one sign-in, so use a second browser or a private window for t
 1. Keep the **Work orders** list open as `dispatcher.meghna` in the first browser.
 2. In the second, open the same link and sign in as `tech.rahim`. The job you published is under **New offers** (Rahim does CCTV and networking within 30 km of Gulshan; a job needing other skills, or far away, goes to other technicians).
 3. **Accept job**. The dispatcher's row turns **Assigned** within a second.
-4. **Start job**, then **Add photo** for each thing under "Photos should show", add a note, **Submit for approval**. The dispatcher's row turns **Needs your approval**; the job's page shows the AI check.
+4. As the dispatcher, open the job and **Fund this job**, then pay on the stand-in payment page. In the codespace a technician can start only after the bank has paid; before that, **Start job** says "The client hasn't funded this job yet."
+5. As Rahim, **Start job**, then **Add photo** for each thing under "Photos should show", add a note, **Submit for approval**. The dispatcher's row turns **Needs your approval**; the job's page shows the AI check.
 
 ### 3b. Or let a script play the technician, and the money (5 minutes)
 
