@@ -4,8 +4,9 @@ import type { ButtonHTMLAttributes, ReactNode } from "react";
 import type { Status } from "../api";
 import { STATUS } from "../format";
 
-export function StatusPill({ status }: { status: Status }) {
-  const { label, className, attention } = STATUS[status];
+/** `view` overrides the dispatcher's label and color, for the technician's screens. */
+export function StatusPill({ status, view = STATUS[status] }: { status: Status; view?: { label: string; className: string; attention?: boolean } }) {
+  const { label, className, attention } = view;
   return (
     <span className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-medium ${className}`}>
       <span aria-hidden className={`size-1.5 rounded-full bg-current ${attention ? "pulse-dot" : ""}`} />

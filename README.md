@@ -119,7 +119,7 @@ Stack: Spring Boot 4.1, Spring Modulith 2.1, Hibernate 7, Flyway, PostgreSQL 17 
 
 ## Dispatcher web app
 
-The bank's dispatcher sees their work orders change as it happens: a technician accepting or submitting work updates the row within a second, without a reload. From the detail page they publish, approve, or send work back with a reason; new work orders are created with validation from both the browser and the API's Problem Details. Light and dark, desktop and phone. Design system made with ui-ux-pro-max: [`design-system/dispatch`](design-system/dispatch/MASTER.md); details in [`web/README.md`](web/README.md).
+The bank's dispatcher sees their work orders change as it happens: a technician accepting or submitting work updates the row within a second, without a reload. From the detail page they publish, approve, or send work back with a reason; new work orders are created with validation from both the browser and the API's Problem Details. Light and dark, desktop and phone. Technicians sign in to the same app and get phone-sized pages: offers with one-tap accept, the job with its checklist, photos straight from the camera to storage, submit, and the company's answer ("Sent back" with the reason, or "Approved") within 10 seconds ([ADR 0023](docs/adr/0023-technician-screens-in-the-web-app-polling-not-a-stream.md)). Design system made with ui-ux-pro-max: [`design-system/dispatch`](design-system/dispatch/MASTER.md); details in [`web/README.md`](web/README.md).
 
 ![Work orders list](docs/images/web-work-orders.jpg)
 

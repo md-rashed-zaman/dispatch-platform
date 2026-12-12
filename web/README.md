@@ -27,4 +27,4 @@ Open http://localhost:5173 and sign in as `dispatcher.meghna` / `password` (loca
 | Routing | React Router, created after sign-in | So a deep link (an email's "Review and approve") survives the sign-in round trip |
 | Fonts | Fira Sans and Fira Code, self-hosted | Text and data (ids, money, times) in tabular figures; no third-party font requests |
 
-Pages: `src/pages/WorkOrdersPage.tsx` (list), `WorkOrderPage.tsx` (detail and actions), `NewWorkOrderPage.tsx` (form). Shared pieces in `src/components`.
+Pages: `src/pages/WorkOrdersPage.tsx` (list), `WorkOrderPage.tsx` (detail and actions), `NewWorkOrderPage.tsx` (form). Technicians: `TechHomePage.tsx` (offers and their jobs) and `TechJobPage.tsx` (start, photos, submit), under `/tech` in `TechShell`; `main.tsx` sends each role to its own pages. Shared pieces in `src/components`.
