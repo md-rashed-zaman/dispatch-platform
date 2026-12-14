@@ -92,7 +92,7 @@ export function WorkOrdersPage() {
                 <colgroup>
                   <col />
                   <col className="w-48" />
-                  <col className="w-44" />
+                  <col className="w-52" />
                   <col className="w-28" />
                 </colgroup>
                 <thead className="border-b border-border text-xs uppercase tracking-[0.04em] text-muted-foreground">
@@ -118,7 +118,7 @@ export function WorkOrdersPage() {
                       <td className="px-4 py-2.5">
                         <StatusPill status={row.status} />
                       </td>
-                      <td className="data px-4 py-2.5 text-[13px]">{timeWindow(row.timeWindow)}</td>
+                      <td className="data whitespace-nowrap px-4 py-2.5 text-[13px]">{timeWindow(row.timeWindow)}</td>
                       <td className="data px-4 py-2.5 text-right text-[13px]">{money(row.budget)}</td>
                     </tr>
                   ))}

@@ -27,8 +27,14 @@ export function WorkOrderPage() {
     enabled: !!technicianId,
   });
 
-  // The AI check arrives a few seconds after submission (step 3.5): poll for it, for at most two minutes.
+  // The AI check arrives a few seconds after submission (step 3.5): poll for it, for at most two minutes from
+  // each submission. While the work is submitted, only an open check belongs to this submission; any other is
+  // the previous round's (sent back, then resubmitted) and is replaced shortly.
   const pollingSince = useRef(Date.now());
+  const submitted = workOrder.data?.status === "SUBMITTED";
+  useEffect(() => {
+    if (submitted) pollingSince.current = Date.now();
+  }, [submitted]);
   const audit = useQuery({
     queryKey: ["work-orders", "audit", id],
     queryFn: () =>
@@ -38,9 +44,10 @@ export function WorkOrderPage() {
       }),
     enabled: workOrder.isSuccess,
     refetchInterval: (q) =>
-      workOrder.data?.status === "SUBMITTED" && !q.state.data && Date.now() - pollingSince.current < 120_000 ? 3000 : false,
+      submitted && q.state.data?.state !== "NEEDS_REVIEW" && Date.now() - pollingSince.current < 120_000 ? 3000 : false,
   });
   const openAudit = audit.data?.state === "NEEDS_REVIEW" ? audit.data : null;
+  const shownAudit = submitted ? openAudit : (audit.data ?? null);
 
   const [confirm, setConfirm] = useState<"cancel" | "reject" | null>(null);
   const [reason, setReason] = useState("");
@@ -154,9 +161,9 @@ export function WorkOrderPage() {
 
         <Funding workOrder={w} />
 
-        {(audit.data || (w.status === "SUBMITTED" && audit.isSuccess)) && (
+        {(shownAudit || (w.status === "SUBMITTED" && audit.isSuccess)) && (
           <div className="lg:col-span-2">
-            <AiCheck audit={audit.data ?? null} checklist={w.checklist} notes={w.completionNotes} />
+            <AiCheck audit={shownAudit} checklist={w.checklist} notes={w.completionNotes} />
           </div>
         )}
 

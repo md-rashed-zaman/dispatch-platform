@@ -26,7 +26,9 @@ export function TechJobPage() {
     queryFn: () => api<Attachment[]>(`/api/work-orders/${id}/attachments`),
     refetchInterval: 4 * 60_000, // the download links last 5 minutes
   });
-  const [notes, setNotes] = useState("");
+  // Untouched (null), the box shows the notes sent last time: after a send-back they go again unless edited.
+  const [edited, setNotes] = useState<string | null>(null);
+  const notes = edited ?? job.data?.completionNotes ?? "";
 
   const changed = (updated: WorkOrder) => {
     client.setQueryData(["tech", "job", id], updated);
@@ -36,7 +38,7 @@ export function TechJobPage() {
   const submit = useMutation({
     mutationFn: () => post<WorkOrder>(`/api/work-orders/${id}/submit`, { notes: notes.trim() || undefined }),
     onSuccess: (updated) => {
-      setNotes("");
+      setNotes(null);
       changed(updated);
     },
   });
