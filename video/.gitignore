@@ -1,0 +1,7 @@
+node_modules/
+out/
+# made by record/run.ts, narration/tts.ts and prepare.ts
+public/rec/
+public/voice/
+public/fonts/
+public/images/
