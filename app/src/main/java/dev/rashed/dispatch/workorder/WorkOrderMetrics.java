@@ -5,8 +5,8 @@ import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.Timer;
 import java.time.Duration;
 import java.time.Instant;
+import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
-import org.springframework.transaction.event.TransactionalEventListener;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
@@ -41,9 +41,12 @@ class WorkOrderMetrics {
                 .register(registry);
     }
 
-    @TransactionalEventListener // committed publishes only
+    // Committed publishes only. Not @TransactionalEventListener: Spring Modulith records every such listener in
+    // its event publication table, in a second transaction that needs a second connection while the committing
+    // thread still holds its first. Under load that deadlocked the pool (docs/perf/load-test.md).
+    @EventListener
     void on(WorkOrderPublished event) {
-        published.increment();
+        afterCommit(published::increment);
     }
 
     void acceptConflict() {
@@ -53,10 +56,18 @@ class WorkOrderMetrics {
     /** Recorded once the accept commits: an accept that rolls back (the offer expired) assigned nothing. */
     void assigned(Instant publishedAt, Instant assignedAt) {
         var waited = Duration.between(publishedAt, assignedAt);
+        afterCommit(() -> timeToAssign.record(waited));
+    }
+
+    private static void afterCommit(Runnable action) {
+        if (!TransactionSynchronizationManager.isSynchronizationActive()) {
+            action.run(); // no transaction: nothing can roll back
+            return;
+        }
         TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
             @Override
             public void afterCommit() {
-                timeToAssign.record(waited);
+                action.run();
             }
         });
     }

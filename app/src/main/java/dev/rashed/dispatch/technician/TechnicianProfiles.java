@@ -4,10 +4,12 @@ import dev.rashed.dispatch.shared.NotFoundException;
 import java.util.UUID;
 import org.springframework.cache.CacheManager;
 import org.springframework.cache.annotation.Cacheable;
+import org.springframework.context.event.EventListener;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.transaction.event.TransactionalEventListener;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 /**
  * Technician profiles, cache-aside (T23): a read looks in Redis first and loads from the database on a miss;
@@ -52,13 +54,25 @@ public class TechnicianProfiles {
     /**
      * After commit, not before: dropping the copy earlier would let a read in between put the old profile back
      * for a whole TTL. A read that started before the commit can still do that (it read the old row, then
-     * writes it after our evict); the TTL bounds how long that copy can live.
+     * writes it after our evict); the TTL bounds how long that copy can live. Not @TransactionalEventListener:
+     * Spring Modulith would record it in a second transaction while this one still holds its connection, which
+     * deadlocked the pool under load (docs/perf/load-test.md).
      */
-    @TransactionalEventListener
+    @EventListener
     void on(TechnicianUpdated event) {
         var cache = caches.getCache(CACHE);
-        if (cache != null) {
-            cache.evict(event.technicianId());
+        if (cache == null) {
+            return;
         }
+        if (!TransactionSynchronizationManager.isSynchronizationActive()) {
+            cache.evict(event.technicianId()); // no transaction: the change is already stored
+            return;
+        }
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                cache.evict(event.technicianId());
+            }
+        });
     }
 }
