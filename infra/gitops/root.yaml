@@ -1,0 +1,21 @@
+# Applied once, by GITOPS=1 scripts/k8s-up.sh. Argo CD then watches the deploy branch and keeps the cluster equal
+# to it: the Applications in infra/gitops/kind there (app of apps). CI writes that branch; people roll back by
+# reverting a commit on it. See ADR 0024.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: kind
+  namespace: argocd
+spec:
+  project: default
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: argocd
+  source:
+    repoURL: https://github.com/md-rashed-zaman/dispatch-platform.git
+    targetRevision: deploy
+    path: infra/gitops/kind
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
