@@ -122,7 +122,7 @@ services:
   # Catches every email the app sends (step 2.4): SMTP on 1025, inbox at http://localhost:8025. Nothing leaves
   # the machine.
   mailpit:
-    image: axllent/mailpit:v1.33.1
+    image: axllent/mailpit:v1.35.1
     ports:
       - "1025:1025"
       - "8025:8025"
