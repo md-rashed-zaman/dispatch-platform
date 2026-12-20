@@ -102,7 +102,7 @@ services:
   # Observability (step 2.7, T25): Grafana with Prometheus (metrics), Tempo (traces), Loki and an OpenTelemetry
   # collector, in one container. The app sends OTLP to 4318. Grafana: http://localhost:3000 (no login).
   lgtm:
-    image: grafana/otel-lgtm:0.38.1
+    image: grafana/otel-lgtm:0.43.0
     ports:
       - "3000:3000"
       - "4317:4317"
