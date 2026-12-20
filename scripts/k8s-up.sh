@@ -4,12 +4,17 @@
 # every step is safe to repeat. Afterwards the app answers at http://localhost:8080, as with compose, so
 # scripts/demo-phase4.sh works unchanged.
 #
+# GITOPS=1: instead of installing the chart from this checkout, install Argo CD and let it deploy what the deploy
+# branch says (the last commit that passed CI, its image from GHCR; ADR 0024).
+#
 # Needs: docker, kind, kubectl, helm. Stops the compose stack first (same ports, and memory).
 # Remove it all: kind delete cluster --name dispatch
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
 CLUSTER=dispatch
+GITOPS=${GITOPS:-0}
+ARGOCD_VERSION=v3.6.7
 COMPOSE=(docker compose -f infra/compose/docker-compose.yml)
 say() { printf '\e[1m== %s\e[0m\n' "$1"; }
 
@@ -23,15 +28,18 @@ fi
 kubectl config use-context "kind-$CLUSTER" > /dev/null
 
 say "Images: the app (from the Maven jar, step 5.1) and Postgres with PostGIS and pgvector"
-if [[ ${BUILD:-1} == 1 ]]; then
+if [[ $GITOPS == 0 && ${BUILD:-1} == 1 ]]; then
   (cd app && ./mvnw -q -DskipTests package)
   docker build -q -t dispatch-app:local app > /dev/null
 fi
 docker image inspect dispatch-postgres:local > /dev/null 2>&1 || "${COMPOSE[@]}" build postgres
-# Tagged by content: a new build changes the pod template, so Helm rolls the pods; an unchanged one doesn't.
-TAG=$(docker image inspect -f '{{.Id}}' dispatch-app:local | cut -d: -f2 | cut -c1-12)
-docker tag dispatch-app:local "dispatch-app:$TAG"
-kind load docker-image --name "$CLUSTER" "dispatch-app:$TAG" dispatch-postgres:local
+kind load docker-image --name "$CLUSTER" dispatch-postgres:local
+if [[ $GITOPS == 0 ]]; then
+  # Tagged by content: a new build changes the pod template, so Helm rolls the pods; an unchanged one doesn't.
+  TAG=$(docker image inspect -f '{{.Id}}' dispatch-app:local | cut -d: -f2 | cut -c1-12)
+  docker tag dispatch-app:local "dispatch-app:$TAG"
+  kind load docker-image --name "$CLUSTER" "dispatch-app:$TAG"
+fi
 
 say "Secrets and configuration files (local values only; production: External Secrets)"
 apply() { kubectl apply -f - > /dev/null; }
@@ -53,8 +61,24 @@ for workload in statefulset/postgres statefulset/kafka statefulset/seaweedfs dep
   kubectl rollout status "$workload" --timeout=5m
 done
 
-say "The app, from its Helm chart"
-helm upgrade --install dispatch infra/helm/dispatch --set image.tag="$TAG" --wait --timeout 8m
+if [[ $GITOPS == 1 ]]; then
+  say "Argo CD $ARGOCD_VERSION (core: no UI or API server), then the app from the deploy branch"
+  # Argo CD now owns the app: a release installed by the other mode would fight it
+  helm status dispatch > /dev/null 2>&1 && helm uninstall dispatch --wait
+  kubectl create namespace argocd --dry-run=client -o yaml | apply
+  kubectl apply -n argocd --server-side --force-conflicts > /dev/null \
+    -f "https://raw.githubusercontent.com/argoproj/argo-cd/$ARGOCD_VERSION/manifests/core-install.yaml"
+  for workload in statefulset/argocd-application-controller deployment/argocd-repo-server deployment/argocd-redis; do
+    kubectl -n argocd rollout status "$workload" --timeout=5m
+  done
+  kubectl apply -f infra/gitops/root.yaml > /dev/null
+  timeout 5m bash -c 'until kubectl get deployment dispatch > /dev/null 2>&1; do sleep 5; done'
+  kubectl rollout status deployment/dispatch --timeout=8m
+  kubectl -n argocd get applications
+else
+  say "The app, from its Helm chart"
+  helm upgrade --install dispatch infra/helm/dispatch --set image.tag="$TAG" --wait --timeout 8m
+fi
 
 if [[ $(kubectl exec postgres-0 -- psql -U dispatch -d dispatch -tAc 'select count(*) from company') == 0 ]]; then
   say "Seed data (the app's migrations ran first)"
