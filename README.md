@@ -21,6 +21,8 @@ A portfolio project in production backend engineering: correctness under concurr
 
 > **Status:** complete through Phase 5: the marketplace, events and reliability, AI, payments, and deployment and operations (Kubernetes, GitOps, load testing, a security review).
 
+> **Not built yet:** sign-up and verification for companies and technicians (users come from the seed data), price negotiation, and admin pages. Designed, not built: phone OTP, private document storage with an admin review queue, and no offers until verified.
+
 ## What it does today
 
 | | How | Proof |
