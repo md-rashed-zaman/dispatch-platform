@@ -39,7 +39,7 @@ services:
   # Identity provider. start-dev keeps data in the container (H2), so recreating it resets the realm
   # to keycloak/dispatch-realm.json. Admin console: http://localhost:8180 (admin / admin).
   keycloak:
-    image: quay.io/keycloak/keycloak:26.8.2
+    image: quay.io/keycloak/keycloak:26.8.3
     command: ["start-dev", "--import-realm"]
     environment:
       KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN:-admin}
