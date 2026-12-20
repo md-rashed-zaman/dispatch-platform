@@ -88,7 +88,7 @@ services:
   # Shared cache and rate-limit buckets (step 2.6). Nothing here must survive a restart: no persistence. At 64 MB
   # the least recently used keys go first; a dropped bucket only starts full again.
   redis:
-    image: redis:8.8.4-alpine
+    image: redis:8.12.2-alpine
     command: ["redis-server", "--save", "", "--appendonly", "no", "--maxmemory", "64mb", "--maxmemory-policy", "allkeys-lru"]
     ports:
       - "6379:6379"
