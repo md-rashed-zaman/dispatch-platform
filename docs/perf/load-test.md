@@ -90,10 +90,13 @@ Where the app's CPU goes (JFR, request threads, self time): Tomcat header parsin
 
 Virtual threads make waiting cheap, so they help when threads are the limit and most of their time is spent waiting on I/O. Here the limits are 4 cores and 10 connections. They did remove the 8-thread routing queue, so jobs got offers five times sooner. But that queue was also the backpressure: with no cap, every routing and every request reached the pool at once, and some waited past 3 s. With virtual threads, the limit has to be set where the scarce resource is (the pool, or a semaphore in front of routing). The defaults stay on platform threads.
 
-## Found, not fixed here
+## Also found, and fixed
 
-- **A listener that fails is retried only on restart.** During these runs (the deadlock, then virtual threads), 94 routing and payment events ended `FAILED` in `event_publication`. Spring Modulith redelivers them on the next start (`republish-outstanding-events-on-restart`) but not before, so those jobs had no offers until a restart. The deadlock fix removes this load's failures, but any transient failure (a database blip) would do the same.
-- **Default pool and thread sizes are left as they are.** The laptop shares its cores with every dependency and the load generator, so tuning on it would tune for the laptop. The numbers above are the case for re-measuring on the deployment's own hardware.
+- **A listener that failed was retried only on restart.** During these runs (the deadlock, then virtual threads), 94 routing and payment events ended `FAILED` in `event_publication`. Spring Modulith redelivers them on the next start (`republish-outstanding-events-on-restart`) but not before, so those jobs had no offers until someone restarted the app. Now [`FailedEventRetry`](../../app/src/main/java/dev/rashed/dispatch/FailedEventRetry.java) resubmits failed listeners every minute, once they are a minute old, up to 5 attempts; after that the row stays `FAILED` for a person to look at. One instance at a time (ShedLock). `PublishRoutingTests.routingThatFailsOnceIsRetried` makes routing fail once and waits for the offers: it timed out before the fix.
+
+## Left as it is
+
+- **Default pool and thread sizes.** The laptop shares its cores with every dependency and the load generator, so tuning on it would tune for the laptop. The numbers above are the case for re-measuring on the deployment's own hardware.
 
 ## Reproduce
 
