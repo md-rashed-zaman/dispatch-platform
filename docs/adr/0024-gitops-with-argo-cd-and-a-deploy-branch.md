@@ -36,6 +36,7 @@ Step 5.4 turns "CI builds an image" into delivery: every commit that passes CI s
 - The GHCR package must be public, or the cluster needs a pull secret. GHCR makes a new package private, so making it public is a one-time step in its settings after the first push.
 - Argo CD's core install has no `default` project (its API server would create one), so the Applications use a `dispatch` project. That is tighter anyway: this repository only, namespaced resources only, two namespaces.
 - Argo CD adds about 150 MB (measured: four containers) to a cluster that already needs most of a 7.6 GB machine. With little free memory, the two app pods can't start inside their 3-minute startup probe and restart until memory frees up.
+- Self-heal reverts a field changed by hand within seconds (measured: about 6 s), but a field added by hand survives every sync: Argo CD compares only the fields Git sets.
 - The `deploy` branch can be read as the release log: which commit, when, and the PR subject.
 - `scripts/k8s-up.sh` without `GITOPS=1` keeps the old fast loop: build locally and install the chart from the checkout, for work that isn't merged yet.
 - Production would add environments as folders or branches (staging first, promotion by a reviewed change), a webhook instead of polling, and image signing with a policy that only signed images run.

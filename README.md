@@ -2,11 +2,24 @@
 
 [![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/md-rashed-zaman/dispatch-platform?quickstart=1)
 
-A multi-tenant marketplace for on-site technical work. A bank needs a POS terminal fixed at its Gulshan branch; Dispatch finds verified technicians nearby with the right skills, offers them the job, makes sure exactly one gets it when several accept at once, collects photo proof straight into object storage, and lets the bank approve the work. Payment, AI checks of completed work and an ops assistant come in later phases.
+Field service for companies with branches everywhere and repair staff in few places. A bank's branch writes "vault camera 2 shows no picture, the recorder says no signal"; Dispatch turns that into a work order, offers it to the nearest verified technicians with the right skills, gives it to exactly one when several accept at once, collects photo proof, has AI check it against the checklist, and pays the technician when the bank approves.
 
-Built as a portfolio project to show production backend engineering: correctness under concurrency, tenant isolation, measured performance, and failure handling, each proven by tests and written up.
+A portfolio project in production backend engineering: correctness under concurrency, tenant isolation, money, AI that is never trusted blindly, and operations. Each claim below is proven by a test or a measurement and written up.
 
-> **Status:** Phases 1 to 4 built (marketplace, events and reliability, AI, payments). Phase 5 in progress: deployment and operations.
+![A branch's message becomes a work order; a technician accepts on their phone and the dispatcher sees it live](docs/images/demo.gif)
+
+**Try it:** the Codespaces button above starts the whole system in your browser (free within GitHub's monthly hours, [how](docs/codespaces.md)). On your own machine: `scripts/up.sh` ([getting started](#getting-started)).
+
+**In numbers** (each links to how it was measured):
+
+- **0.8 ms** to find the nearest qualified technicians among 50,000, from 29.5 ms ([geo search](docs/perf/geo-search.md)).
+- **1,000 simultaneous accepts on 100 jobs: exactly 100 winners**, no double assignment ([load test](docs/perf/load-test.md)).
+- **63% to 0% failed publishes** under a 300-job burst, after thread dumps found a connection-pool deadlock ([load test](docs/perf/load-test.md#1-the-bottleneck-a-connection-pool-deadlock-under-a-publish-burst-fixed)).
+- **0 false approvals** by the AI completion check on 100 labeled jobs, with 29 of 32 finished jobs approved without a person ([eval](#completion-audit)).
+- **Matching precision@5 from 0.03 to 0.78** with semantic search ([eval](#matching)); **99.3%** of fields right when AI reads English, Banglish and Bangla messages ([eval](#intake)).
+- **255 tests**, the integration ones against real Postgres, Kafka and Keycloak (Testcontainers), **24 decision records**, and every merge to main built for amd64 and arm64, scanned and deployed by Argo CD.
+
+> **Status:** complete through Phase 5: the marketplace, events and reliability, AI, payments, and deployment and operations (Kubernetes, GitOps, load testing, a security review).
 
 ## What it does today
 
@@ -25,6 +38,9 @@ Built as a portfolio project to show production backend engineering: correctness
 | **One trace from request to consumer** | Metrics and traces over OpenTelemetry to Grafana. The request's trace is stored with each outbox event, so one trace runs from the HTTP call through async routing, the outbox relay and Kafka to both consumers. Two SLOs (accepts under 300 ms, assignment within 30 minutes) with error budgets, a burn-rate alert and its runbook. | [trace](docs/images/trace-across-kafka.png), [dashboard](docs/images/observability-dashboard.png), [runbook](docs/runbooks/accept-latency.md) |
 | **Fails politely** | Database or storage down: 503 with `Retry-After` within 3 s, readiness `DOWN`, automatic recovery. Every error is RFC 9457 Problem Details. | [docs/failure-modes.md](docs/failure-modes.md) |
 | **Chaos day** | Kafka and Redis stopped under traffic: no errors. A lock on one table took the whole API down through the connection pool, and nothing paged. Fixed with database timeouts and an error-rate alert, then the same failure repeated: only the blocked writes failed, fast, and the alert fired. | [postmortem](docs/runbooks/postmortem-2026-11-16.md), [ADR 0011](docs/adr/0011-database-timeouts-on-the-application-role.md), `DatabaseLockTimeoutTests` |
+| **A load test that found a deadlock** | k6 against the full stack. 50 dispatchers publishing 300 jobs: 63% of publishes failed. The pool was full while the CPU sat half idle, and thread dumps showed why: each publish held a second connection from inside its own commit. Fixed, with a build rule so it can't come back: 0 failures, p95 1.3 s. 1,000 accepts at the same moment on 100 jobs: exactly 100 winners. | [load test](docs/perf/load-test.md), `ModularityTests` |
+| **Ships itself on every merge** | CI tests, builds the image for amd64 and arm64, scans it for vulnerabilities (Trivy) and the whole history for secrets (gitleaks), pushes it to GHCR and records it on a `deploy` branch. Argo CD, inside Kubernetes, deploys what that branch names and reverts fields changed by hand. A rollback is a `git revert`. | [ADR 0024](docs/adr/0024-gitops-with-argo-cd-and-a-deploy-branch.md), [ci.yml](.github/workflows/ci.yml), [Helm chart](infra/helm/dispatch) |
+| **Reviewed against the OWASP API Top 10** | Every category checked, every finding reproduced against the running app before fixing. Four fixed, each with a test: technicians could read the actuator's metrics (every company's AI spend), the stand-in payment page could be told to POST to internal addresses, unbounded skill lists went into AI prompts, and suspended technicians could still accept work. Seven open items, ranked. | [checklist](docs/security/owasp-api-top10.md), `FakeSslCommerzTests` |
 | **AI that can't fail a request** | Every model call goes through one gateway: versioned prompts, a 15 s timeout, retries on 503, a second model when the first is down or hanging, a circuit breaker and rate limit per model, a daily budget per company, phone numbers, emails and street addresses redacted before sending, and an audit row per attempt with its cost. Skill suggestions pick only from skills technicians actually have; with a bad key or the provider down the form still works, without suggestions. | [ADR 0012](docs/adr/0012-ai-gateway-in-front-of-model-providers.md), [measured limits](docs/ai-limits.md), `AiGatewayTests` |
 | **AI checks finished work; people decide when it's unsure** | When a technician submits, a vision model checks the photos against each checklist item (met, not met, unclear, with evidence). Code, not the model, decides: every item met and at least 80% sure approves as the system; anything else goes to a review queue, and it never rejects on its own. On 100 labeled jobs (photos from Wikimedia Commons), no false approval at any threshold, and 29 of 32 really done jobs approved without a person. | [eval](evals/results/audit.md), [confusion matrix](#completion-audit) |
 | **Payments that can't charge twice or be faked** | The client funds a job once a technician accepts; the technician can start only after that, and the money is held until approval. A payment counts only when Dispatch asks SSLCommerz itself and the transaction id, amount and currency match: the browser's return and the provider's notice are just hints, so a forged notice changes nothing. `Idempotency-Key` makes retries safe (five at once: one payment), and a reconciler settles payments whose notice got lost. | [payment flow](docs/diagrams/payment-flow.md), [ADR 0015](docs/adr/0015-escrow-funded-at-assignment-released-at-approval.md), [ADR 0016](docs/adr/0016-idempotency-keys-for-payment-apis.md), `PaymentFlowTests` |
@@ -44,15 +60,21 @@ flowchart LR
   dispatcher["Dispatcher / client admin<br/>company staff"]
   technician["Technician<br/>mobile app"]
   ops["Platform admin"]
-  dispatch["<b>Dispatch</b><br/>posts jobs, matches technicians,<br/>assigns, collects proof"]
+  mcp["AI assistant<br/>Claude or any MCP client"]
+  dispatch["<b>Dispatch</b><br/>posts jobs, matches technicians,<br/>assigns, collects proof, pays"]
   keycloak["Keycloak<br/>everyone logs in here"]
   storage["Object storage<br/>photos and documents"]
+  gemini["Gemini API<br/>intake, embeddings,<br/>completion checks"]
+  ssl["SSLCommerz<br/>card and mobile payments"]
   dispatcher -- "creates, publishes, approves" --> dispatch
   technician -- "accepts offers, works jobs" --> dispatch
-  ops -- "onboards companies" --> dispatch
+  ops -- "onboards companies, flags" --> dispatch
+  mcp -- "asks with the dispatcher's token" --> dispatch
   technician -- "uploads photos directly" --> storage
   dispatch -- "verifies tokens" --> keycloak
   dispatch -- "signs URLs, checks uploads" --> storage
+  dispatch -- "through the AI gateway" --> gemini
+  dispatch -- "creates and verifies payments" --> ssl
 ```
 
 **Containers** (C4 level 2):
@@ -61,7 +83,7 @@ flowchart LR
 flowchart LR
   web["Dispatcher web app<br/>React, TypeScript (web/)"]
   phone["Technician app"]
-  api["<b>Dispatch API</b><br/>Spring Boot modular monolith, Java 21<br/>modules: identity, tenancy, workorder,<br/>technician, matching, notification,<br/>media, outbox, web"]
+  api["<b>Dispatch API</b><br/>Spring Boot modular monolith, Java 21<br/>modules: identity, tenancy, workorder,<br/>technician, matching, notification,<br/>media, outbox, payment, ledger, review,<br/>ai, assistant, flags, web"]
   pg[("PostgreSQL 17<br/>PostGIS, pgvector,<br/>row-level security")]
   kc["Keycloak 26<br/>OAuth2 / OIDC"]
   s3[("SeaweedFS<br/>S3 API")]
@@ -83,7 +105,7 @@ flowchart LR
   api -. "SSE: live updates" .-> web
 ```
 
-Modules talk through public APIs and events only; Spring Modulith fails the build on a boundary violation. Workorder never calls matching: matching reacts to `WorkOrderPublished` after the commit, and notification to `WorkOrderAssigned`. Other systems get every status change from Kafka, keyed by work order id ([events and topics](docs/diagrams/events-and-topics.md)); notification itself reads them from there to tell the company, as a separate service would. The [context map](docs/diagrams/context-map.md) shows the planned modules (matching, payment, ledger, notification, AI) and the events between them.
+Modules talk through public APIs and events only; Spring Modulith fails the build on a boundary violation. Workorder never calls matching: matching reacts to `WorkOrderPublished` after the commit, and notification to `WorkOrderAssigned`. Other systems get every status change from Kafka, keyed by work order id ([events and topics](docs/diagrams/events-and-topics.md)); notification itself reads them from there to tell the company, as a separate service would. The [context map](docs/diagrams/context-map.md) shows the modules and the events between them.
 
 **From publish to accept:**
 
@@ -107,14 +129,16 @@ sequenceDiagram
   API-->>T: winner 200, everyone else 409 already-taken
 ```
 
-Stack: Spring Boot 4.1, Spring Modulith 2.1, Hibernate 7, Flyway, PostgreSQL 17 + PostGIS + pgvector, Keycloak 26, Kafka 4 (KRaft) with Spring for Apache Kafka, Resilience4j, Redis (Spring Cache, Bucket4j), OpenTelemetry (Grafana LGTM), Thymeleaf email templates, Mailpit, AWS SDK v2 against SeaweedFS, Testcontainers, JUnit 5, Spotless, JaCoCo, GitHub Actions.
+Stack: Spring Boot 4.1, Spring Modulith 2.1, Hibernate 7, Flyway, PostgreSQL 17 + PostGIS + pgvector, Keycloak 26, Kafka 4 (KRaft) with Spring for Apache Kafka, Resilience4j, Redis (Spring Cache, Bucket4j), Spring AI (Gemini, MCP server), OpenFeature, OpenTelemetry (Grafana LGTM), Thymeleaf email templates, Mailpit, AWS SDK v2 against SeaweedFS, Testcontainers, JUnit 5, Spotless, JaCoCo. Web: React, TypeScript, Vite, Tailwind. Delivery: GitHub Actions, GHCR, Helm, Argo CD, kind, k6, Trivy, gitleaks.
 
 ## Documentation
 
 - Decisions: [docs/adr](docs/adr) (one per significant choice, with the alternatives)
 - Diagrams: [context map](docs/diagrams/context-map.md), [ERD](docs/diagrams/erd.md), [lifecycle](docs/diagrams/work-order-lifecycle.md), [upload flow](docs/diagrams/attachment-upload.md), [payment flow](docs/diagrams/payment-flow.md)
 - Measurements: [docs/perf](docs/perf), [AI limits and model behaviour](docs/ai-limits.md)
-- Operations: [docs/failure-modes.md](docs/failure-modes.md), [running in Codespaces](docs/codespaces.md)
+- Operations: [docs/failure-modes.md](docs/failure-modes.md), [runbooks and the postmortem](docs/runbooks), [load test](docs/perf/load-test.md), [running in Codespaces](docs/codespaces.md)
+- Security: [OWASP API Top 10 checklist](docs/security/owasp-api-top10.md)
+- Video: [how the demo video is made](video/README.md) (Playwright recordings of the real app, Remotion)
 - Domain: [event storming](docs/domain/event-storming.md), [glossary](docs/glossary.md)
 
 ## Dispatcher web app
@@ -204,7 +228,13 @@ The same jobs, clean and under attack, with the shipped prompts ([results](evals
 
 No setup: the button at the top starts the whole system in a GitHub Codespace, free within GitHub's monthly hours ([docs/codespaces.md](docs/codespaces.md)).
 
-On your machine: Docker, JDK 21+.
+On your machine, with Docker, JDK 21+ and Node 24, one command starts everything (the infrastructure, the API, the web app at http://localhost:5173 and the sample data) and can be run again safely:
+
+```bash
+scripts/up.sh
+```
+
+Or step by step:
 
 ```bash
 cp .env.example .env
@@ -275,17 +305,21 @@ Press Enter between steps, or run it straight through with `DEMO_FAST=1`. A 3-mi
 
 ```
 app/              Spring Boot modular monolith
+web/              Dispatcher and technician web app (React, TypeScript)
 infra/compose/    Local Docker Compose stack
 infra/gitops/     Argo CD project and applications (synced from the deploy branch)
 infra/helm/       Helm chart for the app
 infra/k8s/        Kubernetes manifests for the local infrastructure
 infra/kind/       Local cluster definition
-load-tests/       k6 scripts
 evals/            AI evals: cases, recorded answers, results
 docs/adr/         Architecture decision records
 docs/diagrams/    Context map, ERD, sequence diagrams
 docs/learning/    Learning journal and open questions
 docs/runbooks/    Operational runbooks and postmortems
 scripts/          Demo scripts, local Kubernetes setup
-docs/perf/        Performance measurements
+docs/perf/        Performance measurements, k6 load-test scripts
+docs/security/    Security review
+design-system/    Web app design system
+video/            Demo video: recording scripts and edit
+.github/          CI, Dependabot
 ```

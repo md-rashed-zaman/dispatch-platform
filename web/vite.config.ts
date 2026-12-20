@@ -5,7 +5,7 @@ import { defineConfig } from "vite";
 // The browser talks to one origin: /api goes through this dev server to the API, so the API needs no CORS.
 // Server-sent events stream through the proxy too. In production a reverse proxy does the same.
 // In a GitHub Codespace this is the only public port, so Keycloak (/realms, /resources), the stand-in payment page
-// and photo storage go through it too (scripts/codespace-up.sh points them here).
+// and photo storage go through it too (scripts/up.sh points them here).
 export default defineConfig({
   plugins: [react(), tailwindcss()],
   server: {
