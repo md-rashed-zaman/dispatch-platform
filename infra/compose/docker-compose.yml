@@ -202,7 +202,7 @@ services:
 
   lb:
     profiles: [cluster]
-    image: nginx:1.30.6-alpine
+    image: nginx:1.31.0-alpine
     network_mode: host
     volumes:
       - ./nginx/cluster.conf:/etc/nginx/nginx.conf:ro
