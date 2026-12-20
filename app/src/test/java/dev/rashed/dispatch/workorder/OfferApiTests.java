@@ -126,6 +126,18 @@ class OfferApiTests {
     }
 
     @Test
+    void aTechnicianSuspendedAfterTheOfferCannotAcceptIt() throws Exception {
+        var workOrder = publishedWorkOrder();
+        var offer = offerOf(rahim);
+        jdbc.update("update technician set status = 'SUSPENDED' where id = ?", rahim);
+
+        call(post("/api/offers/{id}/accept", offer), TestTechnicians.token(rahim))
+                .andExpect(status().isForbidden());
+        call(get("/api/work-orders/{id}", workOrder), dispatcher)
+                .andExpect(jsonPath("$.status").value("ROUTED"));
+    }
+
+    @Test
     void theSecondTechnicianToAcceptHearsItIsTaken() throws Exception {
         publishedWorkOrder();
         var karimsOffer = offerOf(karim);

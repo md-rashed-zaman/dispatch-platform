@@ -1,0 +1,7 @@
+# gitleaks (CI, step 5.6): the default rules, plus one allowed path.
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Test-only JWT signing key: only src/test/resources/application.properties trusts its public half"
+paths = ['''^app/src/test/resources/jwt/''']

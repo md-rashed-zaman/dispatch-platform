@@ -38,6 +38,11 @@ public final class TestTokens {
                 c.claim("roles", List.of("DISPATCHER", "offline_access")).claim("tenant_id", MEGHNA_BANK.toString()));
     }
 
+    public static String technician() {
+        return token(c -> c.claim("roles", List.of("TECHNICIAN"))
+                .claim("technician_id", UUID.randomUUID().toString()));
+    }
+
     public static String platformAdmin() {
         return token(c -> c.claim("roles", List.of("PLATFORM_ADMIN")));
     }

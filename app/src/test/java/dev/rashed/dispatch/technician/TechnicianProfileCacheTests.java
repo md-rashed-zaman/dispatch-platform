@@ -14,6 +14,8 @@ import io.micrometer.core.instrument.MeterRegistry;
 import java.time.Duration;
 import java.util.List;
 import java.util.UUID;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -115,6 +117,22 @@ class TechnicianProfileCacheTests {
                 .containsExactly("cctv", "networking");
         assertThat((Integer) JsonPath.read(after.getContentAsString(), "$.serviceRadiusKm"))
                 .isEqualTo(45);
+    }
+
+    @Test
+    void skillsAreBoundedAndBadOnesAre400() throws Exception {
+        // Every verified technician's skills reach every company's AI prompts (SkillCatalog), so they are bounded
+        var tooMany = IntStream.rangeClosed(1, 21)
+                .mapToObj(i -> "\"skill-" + i + "\"")
+                .collect(Collectors.joining(","));
+        for (var skills : List.of(tooMany, "\"" + "a".repeat(41) + "\"", "\"Bad Code!\"")) {
+            var response = call(
+                    put("/api/technicians/me")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("{\"skills\": [" + skills + "], \"serviceRadiusKm\": 10}"),
+                    TestTechnicians.token(technician));
+            assertThat(response.getStatus()).as(skills).isEqualTo(400);
+        }
     }
 
     @Test

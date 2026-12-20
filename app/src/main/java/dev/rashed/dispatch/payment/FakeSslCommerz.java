@@ -64,12 +64,17 @@ class FakeSslCommerz {
     private final Map<String, Boolean> validated = new ConcurrentHashMap<>();
     private final Map<String, String> refundsByTransId = new ConcurrentHashMap<>();
     private final Map<String, Integer> refundChecks = new ConcurrentHashMap<>();
+    // Sessions live as long as the app, so a cap keeps anyone from filling the heap with them
+    private static final int MAX_SESSIONS = 1_000;
+
     private final PaymentProperties.SslCommerz settings;
+    private final String callbacks;
     private final HttpClient http =
             HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(2)).build();
 
     FakeSslCommerz(PaymentProperties properties) {
         this.settings = properties.sslcommerz();
+        this.callbacks = properties.callbackBaseUrl().toString().replaceAll("/$", "") + "/api/payments/sslcommerz/";
     }
 
     @PostMapping(path = "/gwprocess/v4/api.php", produces = MediaType.APPLICATION_JSON_VALUE)
@@ -77,11 +82,22 @@ class FakeSslCommerz {
         if (!credentialsOk(form.getFirst("store_id"), form.getFirst("store_passwd"))) {
             return Map.of("status", "FAILED", "failedreason", "Store Credential Error Or Store is De-active");
         }
-        var key = UUID.randomUUID().toString().replace("-", "").toUpperCase();
+        if (sessions.size() >= MAX_SESSIONS) {
+            return Map.of("status", "FAILED", "failedreason", "Too many open payment sessions");
+        }
+        // The real gateway calls back any URL a merchant names; this one is reachable by anyone (its store
+        // credentials are the public defaults), so it calls back only this API's payment endpoints. Otherwise
+        // anyone could make the server POST to an internal address, or put a javascript: URL in the page's form.
         var urls = new LinkedHashMap<String, String>();
         for (var name : List.of("success_url", "fail_url", "cancel_url", "ipn_url")) {
-            urls.put(name, form.getFirst(name));
+            var url = form.getFirst(name);
+            if (url == null || !url.startsWith(callbacks)) {
+                return Map.of(
+                        "status", "FAILED", "failedreason", name + " must be one of this API's payment callbacks");
+            }
+            urls.put(name, url);
         }
+        var key = UUID.randomUUID().toString().replace("-", "").toUpperCase();
         sessions.put(
                 key,
                 new Session(

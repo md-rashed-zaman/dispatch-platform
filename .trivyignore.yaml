@@ -1,0 +1,12 @@
+# Vulnerabilities Trivy may skip, each with a reason and an end date. After the date the build fails again, so an
+# entry can't be forgotten.
+vulnerabilities:
+  # The base image (gcr.io/distroless/cc-debian12, pinned by digest in app/Dockerfile) has no package manager: these
+  # are fixed only when Google rebuilds it. Debian has the fixes (glibc 2.36-9+deb12u15, OpenSSL 3.0.22); the newest
+  # distroless digest on 2026-12-20 doesn't include them yet. Dependabot proposes the new digest when it appears.
+  - id: CVE-2026-136270
+    statement: "glibc in the distroless base; waiting for its rebuild"
+    expired_at: 2027-01-31
+  - id: CVE-2026-84782
+    statement: "OpenSSL in the distroless base; waiting for its rebuild"
+    expired_at: 2027-01-31

@@ -9,6 +9,7 @@ import dev.rashed.dispatch.shared.Money;
 import dev.rashed.dispatch.shared.NotFoundException;
 import dev.rashed.dispatch.shared.TimeWindow;
 import dev.rashed.dispatch.shared.Timestamps;
+import dev.rashed.dispatch.technician.TechnicianProfiles;
 import dev.rashed.dispatch.tenancy.TenantContext;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -54,6 +55,7 @@ public class OfferService {
     private final TransactionTemplate readOnly;
     private final TransactionTemplate readWrite;
     private final WorkOrderMetrics metrics;
+    private final TechnicianProfiles technicians;
 
     OfferService(
             JdbcClient jdbc,
@@ -61,7 +63,8 @@ public class OfferService {
             OfferRepository offers,
             ApplicationEventPublisher events,
             PlatformTransactionManager transactionManager,
-            WorkOrderMetrics metrics) {
+            WorkOrderMetrics metrics,
+            TechnicianProfiles technicians) {
         this.jdbc = jdbc;
         this.workOrders = workOrders;
         this.offers = offers;
@@ -70,6 +73,7 @@ public class OfferService {
         this.readOnly.setReadOnly(true);
         this.readWrite = new TransactionTemplate(transactionManager);
         this.metrics = metrics;
+        this.technicians = technicians;
     }
 
     /**
@@ -107,6 +111,10 @@ public class OfferService {
      */
     public OfferView accept(UUID offerId) {
         var technicianId = currentTechnician();
+        // Offers sent before a suspension stay open; a suspended (or not yet verified) technician takes no new work
+        if (!technicians.isVerified(technicianId)) {
+            throw new AccessDeniedException("Only a verified technician can accept work");
+        }
         // 1. As the technician: is this offer theirs, and still worth trying? (Row-level security hides
         //    other technicians' offers, so someone else's offer id is simply not found.)
         var offer = Objects.requireNonNull(readOnly.execute(status -> jdbc.sql(OFFERS + "  AND o.id = :offerId")

@@ -28,7 +28,10 @@ public record CreateWorkOrderRequest(
         @NotBlank @Size(max = 5000) String description,
         @NotBlank @Size(max = 500) String siteAddress,
         @NotNull @Valid Site site,
-        @NotEmpty @Size(max = 20) Set<@NotNull @Pattern(regexp = Skill.PATTERN) String> requiredSkills,
+
+        @NotEmpty @Size(max = 20)
+        Set<@NotNull @Size(max = Skill.MAX_LENGTH) @Pattern(regexp = Skill.PATTERN) String> requiredSkills,
+
         @NotNull @Valid Window timeWindow,
         @NotNull @Valid Budget budget,
         @Size(max = WorkOrder.MAX_CHECKLIST_ITEMS) List<@NotBlank @Size(max = 500) String> checklist) {

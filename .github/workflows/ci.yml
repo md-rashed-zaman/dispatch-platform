@@ -107,6 +107,29 @@ jobs:
           test "$(docker image inspect dispatch-app:ci --format '{{.Config.User}}')" = "65532:65532"
           docker image ls dispatch-app:ci
 
+      # Known vulnerabilities in the image's OS packages and jars (step 5.6). Fails on HIGH or CRITICAL ones that have
+      # a fixed version to move to; unfixed ones are reported but can't be acted on yet. Exceptions, each with an end
+      # date: .trivyignore.yaml.
+      - name: Scan the image (Trivy)
+        run: |
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v "$PWD/.trivyignore.yaml:/ignore.yaml:ro" \
+            aquasec/trivy:0.77.0 image --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 \
+            --ignorefile /ignore.yaml --no-progress dispatch-app:ci
+
+  # Secrets committed anywhere in the history, not only in this change (step 5.6). .gitleaks.toml allows the test-only
+  # JWT key.
+  secrets:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Scan for secrets (gitleaks)
+        run: |
+          docker run --rm -v "$PWD:/repo:ro" ghcr.io/gitleaks/gitleaks:v8.30.1 \
+            git /repo --config /repo/.gitleaks.toml --redact --no-banner
+
   # The dispatcher web app: type check and production build
   web:
     runs-on: ubuntu-latest
@@ -135,7 +158,7 @@ jobs:
   # older run's deploy job).
   deploy:
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
-    needs: [build, image, web]
+    needs: [build, image, web, secrets]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:

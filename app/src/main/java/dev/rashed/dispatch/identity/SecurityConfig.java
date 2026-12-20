@@ -40,6 +40,10 @@ class SecurityConfig {
                                 // Local stand-in for the provider; only exists when dispatch.payments.sslcommerz.fake
                                 "/fake-sslcommerz/**")
                         .permitAll()
+                        // Metrics are tagged by company (AI cost, tokens) and modulith maps the whole API: operators
+                        // only. Nothing scrapes these; metrics leave by OTLP push.
+                        .requestMatchers("/actuator/**")
+                        .hasRole("PLATFORM_ADMIN")
                         .anyRequest()
                         .authenticated())
                 .oauth2ResourceServer(oauth2 -> oauth2.jwt(Customizer.withDefaults())
