@@ -138,6 +138,11 @@ dispatch:
     send-timeout: PT35S               # longer than delivery.timeout.ms, so Kafka's own verdict comes first
     partitions: 6                     # locally; production sizes partitions for its consumers
     replicas: 1
+  events:
+    # Failed event listeners (routing, payments, notifications) are retried while the app runs, not only on restart.
+    retry-interval: PT1M              # how often to look for failed ones
+    retry-after: PT1M                 # leave a failure alone this long first, so a blip can pass
+    max-attempts: 5                   # then it stays FAILED in event_publication for a person to look at
   notification:
     consumer-enabled: ${NOTIFICATION_CONSUMER_ENABLED:true}   # also the live-updates listener
     retry:

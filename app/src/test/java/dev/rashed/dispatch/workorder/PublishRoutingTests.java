@@ -2,6 +2,11 @@ package dev.rashed.dispatch.workorder;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
 
 import dev.rashed.dispatch.TestTechnicians;
 import dev.rashed.dispatch.TestcontainersConfiguration;
@@ -18,18 +23,20 @@ import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.modulith.test.EnableScenarios;
 import org.springframework.modulith.test.Scenario;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /** Publishing and routing are decoupled by an event: workorder publishes, matching reacts after commit (T16). */
 @Import(TestcontainersConfiguration.class)
-@SpringBootTest
+// Failed listeners are retried every second here, at once (in production: every minute, after a minute).
+@SpringBootTest(properties = {"dispatch.events.retry-interval=PT1S", "dispatch.events.retry-after=PT0S"})
 @EnableScenarios
 class PublishRoutingTests {
 
     @Autowired
     WorkOrderRepository workOrders;
 
-    @Autowired
+    @MockitoSpyBean // real routing, with a failure injected where a test needs one
     WorkOrderRouting routing;
 
     @Autowired
@@ -71,6 +78,30 @@ class PublishRoutingTests {
         await().atMost(Duration.ofSeconds(10))
                 .until(() -> offeredTechnicians(workOrder).size() == 2);
         assertThat(offeredTechnicians(workOrder)).containsExactlyInAnyOrder(nearby, alsoNearby);
+        assertThat(statusOf(workOrder)).isEqualTo("ROUTED");
+    }
+
+    /**
+     * A listener that fails (here: routing hits a database blip) is retried by the running app, not left
+     * failed until the next restart. The load test left 94 such events behind (docs/perf/load-test.md).
+     */
+    @Test
+    void routingThatFailsOnceIsRetried() {
+        var workOrder = draftNeeding(skill);
+        doThrow(new IllegalStateException("database blip"))
+                .doCallRealMethod()
+                .when(routing)
+                .offer(eq(workOrder), any());
+
+        asTenant(() -> {
+            var draft = workOrders.findById(workOrder).orElseThrow();
+            draft.publish();
+            return workOrders.save(draft);
+        });
+
+        await().atMost(Duration.ofSeconds(15))
+                .until(() -> offeredTechnicians(workOrder).size() == 2);
+        verify(routing, times(2)).offer(eq(workOrder), any());
         assertThat(statusOf(workOrder)).isEqualTo("ROUTED");
     }
 
