@@ -1,0 +1,42 @@
+# Dependency updates as pull requests (step 5.6). Weekly, and minor and patch updates of one ecosystem come as one
+# grouped PR, so CI tests them together and the PR list stays short. Major updates come one by one: they need reading.
+# Security updates are separate and immediate (repository setting), not limited by this schedule.
+version: 2
+
+updates:
+  - package-ecosystem: maven
+    directory: /app
+    schedule: { interval: weekly }
+    groups:
+      maven-minor:
+        update-types: [minor, patch]
+
+  - package-ecosystem: npm
+    directory: /web
+    schedule: { interval: weekly }
+    groups:
+      web-minor:
+        update-types: [minor, patch]
+
+  - package-ecosystem: npm
+    directory: /video
+    schedule: { interval: monthly } # only the recording tool
+    groups:
+      video-minor:
+        update-types: [minor, patch]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: weekly }
+    groups:
+      actions:
+        update-types: [minor, patch]
+
+  # Base images are pinned by digest; these PRs move the digest when the image is rebuilt with fixes
+  - package-ecosystem: docker
+    directories: [/app, /infra/compose/postgres]
+    schedule: { interval: weekly }
+
+  - package-ecosystem: docker-compose
+    directory: /infra/compose
+    schedule: { interval: weekly }

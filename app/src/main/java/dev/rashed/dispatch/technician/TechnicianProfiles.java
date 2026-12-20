@@ -42,6 +42,15 @@ public class TechnicianProfiles {
                 .orElseThrow(() -> new NotFoundException("Technician", id));
     }
 
+    /** Uncached on purpose: an authorization check must see a suspension at once, not when the cache expires. */
+    @Transactional(readOnly = true)
+    public boolean isVerified(UUID id) {
+        return technicians
+                .findById(id)
+                .map(t -> t.status() == TechnicianStatus.VERIFIED)
+                .orElse(false);
+    }
+
     @PreAuthorize("hasRole('TECHNICIAN')")
     @Transactional
     public TechnicianProfile update(UUID technicianId, UpdateTechnicianProfileRequest request) {

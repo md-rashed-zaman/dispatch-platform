@@ -252,6 +252,23 @@
     </dependencies>
     <dependencyManagement>
         <dependencies>
+            <!-- Transitive versions with HIGH CVEs found by Trivy (step 5.6); drop each once its parent ships the
+                 fix. lz4-java and snappy-java come with kafka-clients, guava with the Google GenAI starter. -->
+            <dependency>
+                <groupId>at.yawk.lz4</groupId>
+                <artifactId>lz4-java</artifactId>
+                <version>1.11.4</version>
+            </dependency>
+            <dependency>
+                <groupId>org.xerial.snappy</groupId>
+                <artifactId>snappy-java</artifactId>
+                <version>1.1.10.9</version>
+            </dependency>
+            <dependency>
+                <groupId>com.google.guava</groupId>
+                <artifactId>guava</artifactId>
+                <version>33.7.2-android</version>
+            </dependency>
             <!-- The Spring AI BOM would downgrade these below what springdoc and Hibernate's HQL parser were
                  built with; keep the versions they bring. -->
             <dependency>

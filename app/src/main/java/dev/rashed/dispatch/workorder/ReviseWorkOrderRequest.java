@@ -13,7 +13,10 @@ public record ReviseWorkOrderRequest(
         @Size(max = 5000) @Pattern(regexp = NOT_BLANK) String description,
         @Size(max = 500) @Pattern(regexp = NOT_BLANK) String siteAddress,
         @Valid CreateWorkOrderRequest.Site site,
-        @Size(min = 1, max = 20) Set<@NotNull @Pattern(regexp = Skill.PATTERN) String> requiredSkills,
+
+        @Size(min = 1, max = 20)
+        Set<@NotNull @Size(max = Skill.MAX_LENGTH) @Pattern(regexp = Skill.PATTERN) String> requiredSkills,
+
         @Valid CreateWorkOrderRequest.Window timeWindow,
         @Valid CreateWorkOrderRequest.Budget budget) {
 

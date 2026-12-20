@@ -8,9 +8,11 @@ import java.util.TreeSet;
 public record Skill(String code) {
 
     public static final String PATTERN = "[a-z0-9]+(-[a-z0-9]+)*";
+    /** Real codes are short; long ones would only carry text into the AI prompts that list every skill. */
+    public static final int MAX_LENGTH = 40;
 
     public Skill {
-        if (code == null || !code.matches(PATTERN)) {
+        if (code == null || code.length() > MAX_LENGTH || !code.matches(PATTERN)) {
             throw new IllegalArgumentException("Invalid skill code: " + code);
         }
     }

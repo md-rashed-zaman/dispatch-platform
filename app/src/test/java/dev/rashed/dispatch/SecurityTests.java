@@ -101,6 +101,16 @@ class SecurityTests {
     }
 
     @Test
+    void actuatorIsForPlatformAdminsOnly() throws Exception {
+        // Metrics are tagged by company (AI cost, tokens), and modulith and http.server.requests map the whole API
+        for (String path : new String[] {"/actuator", "/actuator/metrics", "/actuator/modulith"}) {
+            call(path, TestTokens.dispatcher()).andExpect(status().isForbidden());
+            call(path, TestTokens.technician()).andExpect(status().isForbidden());
+        }
+        call("/actuator/metrics", TestTokens.platformAdmin()).andExpect(status().isOk());
+    }
+
+    @Test
     void aDispatcherSeesTheirOwnCompanyOnly() throws Exception {
         jdbc.update(
                 "insert into company (id, name, slug) values (?, 'Meghna Bank PLC', 'meghna-bank') on conflict do nothing",
