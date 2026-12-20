@@ -58,7 +58,7 @@ A portfolio project in production backend engineering: correctness under concurr
 ```mermaid
 flowchart LR
   dispatcher["Dispatcher / client admin<br/>company staff"]
-  technician["Technician<br/>mobile app"]
+  technician["Technician<br/>web app on their phone"]
   ops["Platform admin"]
   mcp["AI assistant<br/>Claude or any MCP client"]
   dispatch["<b>Dispatch</b><br/>posts jobs, matches technicians,<br/>assigns, collects proof, pays"]
@@ -82,7 +82,7 @@ flowchart LR
 ```mermaid
 flowchart LR
   web["Dispatcher web app<br/>React, TypeScript (web/)"]
-  phone["Technician app"]
+  phone["Technician pages<br/>same web app, phone-sized"]
   api["<b>Dispatch API</b><br/>Spring Boot modular monolith, Java 21<br/>modules: identity, tenancy, workorder,<br/>technician, matching, notification,<br/>media, outbox, payment, ledger, review,<br/>ai, assistant, flags, web"]
   pg[("PostgreSQL 17<br/>PostGIS, pgvector,<br/>row-level security")]
   kc["Keycloak 26<br/>OAuth2 / OIDC"]
