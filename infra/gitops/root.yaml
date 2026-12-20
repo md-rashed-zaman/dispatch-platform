@@ -1,13 +1,31 @@
 # Applied once, by GITOPS=1 scripts/k8s-up.sh. Argo CD then watches the deploy branch and keeps the cluster equal
 # to it: the Applications in infra/gitops/kind there (app of apps). CI writes that branch; people roll back by
 # reverting a commit on it. See ADR 0024.
+#
+# The project limits what these Applications may do: only this repository, only namespaced resources, only the two
+# namespaces below. (Argo CD's core install has no "default" project; its API server would create one.)
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: dispatch
+  namespace: argocd
+spec:
+  description: Dispatch in the local kind cluster
+  sourceRepos:
+    - https://github.com/md-rashed-zaman/dispatch-platform.git
+  destinations:
+    - { server: https://kubernetes.default.svc, namespace: default } # the app
+    - { server: https://kubernetes.default.svc, namespace: argocd } # its Application
+  namespaceResourceWhitelist:
+    - { group: "*", kind: "*" }
+---
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
   name: kind
   namespace: argocd
 spec:
-  project: default
+  project: dispatch
   destination:
     server: https://kubernetes.default.svc
     namespace: argocd
