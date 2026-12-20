@@ -14,13 +14,13 @@ spec:
     namespace: default
   source:
     repoURL: https://github.com/md-rashed-zaman/dispatch-platform.git
-    targetRevision: bc21486d3ba17be769e622f485b68d0a4927e24a
+    targetRevision: deb32ecfe8027a6ec81395cd3687ec9d65d94696
     path: infra/helm/dispatch
     helm:
       valuesObject:
         image:
           repository: ghcr.io/md-rashed-zaman/dispatch-app
-          tag: bc21486d3ba17be769e622f485b68d0a4927e24a
+          tag: deb32ecfe8027a6ec81395cd3687ec9d65d94696
           pullPolicy: IfNotPresent # tags are commits, so a tag never changes
   syncPolicy:
     automated:
