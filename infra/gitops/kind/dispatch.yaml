@@ -1,0 +1,28 @@
+# The app in the local kind cluster, as Argo CD deploys it (step 5.4, ADR 0024).
+# This copy on main is the template. CI copies it to the deploy branch and replaces both "main" values below with
+# the commit it just tested and pushed to GHCR, so the chart and the image always come from the same commit.
+# Argo CD syncs only the deploy branch (infra/gitops/root.yaml), never this file on main.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: dispatch
+  namespace: argocd
+spec:
+  project: dispatch
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: default
+  source:
+    repoURL: https://github.com/md-rashed-zaman/dispatch-platform.git
+    targetRevision: bc21486d3ba17be769e622f485b68d0a4927e24a
+    path: infra/helm/dispatch
+    helm:
+      valuesObject:
+        image:
+          repository: ghcr.io/md-rashed-zaman/dispatch-app
+          tag: bc21486d3ba17be769e622f485b68d0a4927e24a
+          pullPolicy: IfNotPresent # tags are commits, so a tag never changes
+  syncPolicy:
+    automated:
+      prune: true # a resource removed from the chart is removed from the cluster
+      selfHeal: true # a manual kubectl edit is put back to what Git says
