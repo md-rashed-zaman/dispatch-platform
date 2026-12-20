@@ -29,7 +29,7 @@ gh codespace ports visibility 5173:public -c <codespace-name>
 ## How it works
 
 - `.devcontainer/devcontainer.json`: Java 21, Node 24, Docker in Docker, and an SSH server (for `gh codespace ssh`). Images, `npm ci` and the jar are built once, when the codespace is created.
-- `scripts/codespace-up.sh` runs on every start and is safe to run again:
+- `scripts/up.sh` runs on every start and is safe to run again:
   1. Starts the compose stack, with Keycloak's hostname set to the public address, so tokens name the issuer the browser sees.
   2. Adds the public address to the web client's redirect URIs.
   3. Starts Vite.
