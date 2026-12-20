@@ -8,7 +8,7 @@ A portfolio project in production backend engineering: correctness under concurr
 
 ![A branch's message becomes a work order; a technician accepts on their phone and the dispatcher sees it live](docs/images/demo.gif)
 
-**Try it:** the Codespaces button above starts the whole system in your browser (free within GitHub's monthly hours, [how](docs/codespaces.md)). On your own machine: `scripts/up.sh` ([getting started](#getting-started)).
+**Watch:** the [90-second teaser](#demo). **Try it:** the Codespaces button above starts the whole system in your browser (free within GitHub's monthly hours, [how](docs/codespaces.md)). On your own machine: `scripts/up.sh` ([getting started](#getting-started)).
 
 **In numbers** (each links to how it was measured):
 
@@ -292,6 +292,10 @@ cd app && ./mvnw verify
 `verify` also checks formatting (Spotless, Palantir style) and writes a coverage report to `app/target/site/jacoco/index.html`. Fix formatting with `./mvnw spotless:apply`. CI runs the same build on every push and pull request.
 
 ## Demo
+
+The 90-second teaser, recorded from the real app on the local stack ([how it's made](video/README.md)):
+
+https://github.com/user-attachments/assets/25fa4ace-273c-4394-9a97-ce225da504bb
 
 With the stack running and the seed loaded, one script walks through the whole story with real logins: publish, offers, a double-tapped accept, start, a photo upload straight to storage, submit, approve, and another company getting 404.
 
