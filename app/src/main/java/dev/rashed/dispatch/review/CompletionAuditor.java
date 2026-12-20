@@ -16,6 +16,8 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
@@ -41,6 +43,7 @@ class CompletionAuditor {
     private final ReviewProperties review;
     private final JsonMapper json;
     private final Client flags;
+    private final TransactionTemplate transaction;
 
     CompletionAuditor(
             WorkOrderCompletion workOrders,
@@ -49,8 +52,10 @@ class CompletionAuditor {
             CompletionAudits audits,
             ReviewProperties review,
             JsonMapper json,
-            Client flags) {
+            Client flags,
+            PlatformTransactionManager transactionManager) {
         this.flags = flags;
+        this.transaction = new TransactionTemplate(transactionManager);
         this.workOrders = workOrders;
         this.photos = photos;
         this.check = check;
@@ -127,11 +132,14 @@ class CompletionAuditor {
             return; // this submission was audited already
         }
         if (decision.recommendation() == AuditPolicy.Recommendation.APPROVE) {
-            if (workOrders.approveAsSystem(workOrderId)) {
-                audits.decide(auditId, CompletionAudits.State.AUTO_APPROVED, "system", null);
-            } else {
-                audits.closeOpen(workOrderId, "decided before the AI check finished");
-            }
+            // One transaction: an approved work order never sits next to an audit still waiting for a person
+            transaction.executeWithoutResult(status -> {
+                if (workOrders.approveAsSystem(workOrderId)) {
+                    audits.decide(auditId, CompletionAudits.State.AUTO_APPROVED, "system", null);
+                } else {
+                    audits.closeOpen(workOrderId, "decided before the AI check finished");
+                }
+            });
         }
         log.info("Work order {} audited: {} ({})", workOrderId, decision.recommendation(), decision.reason());
     }
